@@ -12,24 +12,74 @@
 - Dockerfile
 - Shell Script
 - YAML 기반 CI/CD 및 GitOps 설정
+- 그 외 서버 및 인프라 관련 사항들
 
 ### Comment
 
-- 모든 주요 리소스 또는 설정 블록에는 해당 리소스의 용도와 역할을 설명하는 주석을 작성한다.
-- 환경별로 값이나 동작이 달라지는 설정에는 해당 값이 어떤 환경에서 사용되는지 명시한다.
-- 네트워크, 보안, 인증, 스토리지 등 운영에 영향을 주는 주요 설정에는 설정 목적을 간략하게 작성한다.
-- 외부 시스템, 다른 리소스 또는 다른 Manifest와 연계되는 설정에는 연관 관계를 설명한다.
-- 단순히 설정값을 그대로 읽어주는 주석은 작성하지 않는다.
-- 코드나 설정을 흐름 단위로 구분하고, 각 흐름의 시작 부분에 해당 작업의 목적을 설명하는 간단한 한글 주석을 작성한다.
-- 특별한 이유로 기본값이나 일반적인 구성과 다르게 설정한 경우 반드시 이유를 주석으로 남긴다.
-- 삭제 또는 변경 시 장애 가능성이 있는 설정에는 운영상 주의사항을 명시한다.
+- 주석은 해당 리소스, 설정 블록, 명령이 무엇인지만 한 줄로 간결하게 적는다.
+- `~ 확인`, `~ 설치`, `~ 설정`, `~ 배포`처럼 명사형으로 끝내고, `~한다.` 같은 서술형 문장으로 풀어 쓰지 않는다.
+- 동작 원리, 배경, 연계 흐름 등을 구구절절 설명하지 않는다.
+- 단순히 설정값을 그대로 읽어주는 주석은 작성하지 않는다. (ex. `# replicas 2개`)
+- 모든 줄에 달지 않고, 리소스·설정 블록·명령 묶음의 시작 부분에 단다.
+- 환경별로 다른 설정은 대상 환경을 함께 적는다. (ex. `# QA 환경 Replica 설정`)
+- 기본값과 다르게 설정했거나 삭제·변경 시 장애 가능성이 있는 경우에만, 이유나 주의사항을 짧게 덧붙인다. (ex. `# 사내 TLS 종료 구조로 HTTP 사용`)
 - 비밀번호, API Key, Access Key 등의 민감정보는 주석에도 직접 작성하지 않는다.
-- 하위 주석 양식은 코드 컨벤션과는 관련이 없으며, 주석 작성 방식만 참고한다.
+- 아래 예시는 주석 작성 방식만 참고하며, 코드 컨벤션 기준이 아니다.
+
+### Shell 명령어
+
+```bash
+# mergerfs 설치 패키지 및 버전 확인
+dpkg-query -W mergerfs
+
+# root 권한으로 mergerfs 버전 확인
+sudo mergerfs --version
+
+# mergerfs 지원 옵션 확인
+sudo mergerfs --help
+
+# FUSE 설정 확인
+cat /etc/fuse.conf
+
+# 확장 속성 관리 도구 설치 여부 확인
+command -v getfattr
+command -v setfattr
+
+# rsync 버전 및 지원 기능 확인
+rsync --version
+
+# 물리 디스크 마운트 및 UUID 확인
+findmnt -n -o TARGET,SOURCE,FSTYPE,UUID --mountpoint /mnt/disk1
+```
+
+### Shell Script
+
+```bash
+#!/bin/bash
+
+# 명령 실패 시 즉시 종료
+set -e
+
+SERVICE_NAME="$1"
+IMAGE_TAG="$2"
+
+# GitOps 서비스 디렉터리 이동
+cd "/home/jenkins/gitops/${SERVICE_NAME}"
+
+# 배포 이미지 태그 변경
+kustomize edit set image \
+  "registry.example.com/${SERVICE_NAME}:${IMAGE_TAG}"
+
+# GitOps Repository 반영
+git add .
+git commit -m "deploy: ${SERVICE_NAME} ${IMAGE_TAG}"
+git push
+```
 
 ### Terraform
 
 ```hcl
-# 운영 Kubernetes 워커 노드가 위치하는 Private Subnet
+# 운영 K8s 워커 노드 Private Subnet
 resource "ncloud_subnet" "prod_k8s_private" {
   vpc_no         = ncloud_vpc.prod.id
   subnet         = "10.10.10.0/24"
@@ -39,9 +89,7 @@ resource "ncloud_subnet" "prod_k8s_private" {
   usage_type     = "GEN"
 }
 
-# Private Subnet의 외부 통신을 NAT Gateway로 전달한다.
-# Kubernetes 노드에서 Container Registry, Git Repository 등으로
-# 아웃바운드 통신하기 위해 필요하다.
+# Private Subnet 아웃바운드 NAT 라우트
 resource "ncloud_route" "prod_nat_route" {
   route_table_no         = ncloud_route_table.prod_private.id
   destination_cidr_block = "0.0.0.0/0"
@@ -53,8 +101,7 @@ resource "ncloud_route" "prod_nat_route" {
 ### Kubernetes Manifest
 
 ```yaml
-# API Gateway 애플리케이션 배포
-# 외부 요청을 받아 내부 Backend API로 전달한다.
+# API Gateway 배포
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -77,12 +124,11 @@ spec:
         - name: api-gateway
           image: registry.example.com/api-gateway:1.0.0
 
-          # 애플리케이션 HTTP 요청 처리 포트
           ports:
             - containerPort: 8080
 
           env:
-            # 실제 Redis 접속정보는 Kubernetes Secret에서 주입한다.
+            # Redis 접속정보 (Secret 주입)
             - name: REDIS_HOST
               valueFrom:
                 secretKeyRef:
@@ -93,8 +139,7 @@ spec:
 ### Kubernetes Service / Ingress
 
 ```yaml
-# ALB에서 Kubernetes Node를 대상으로 트래픽을 전달하기 때문에
-# Service Type은 NodePort를 사용한다.
+# API Gateway Service (ALB 연결용 NodePort)
 apiVersion: v1
 kind: Service
 metadata:
@@ -113,8 +158,7 @@ spec:
 ### Kustomize
 
 ```yaml
-# QA 환경 전용 설정
-# 공통 Base Manifest를 기준으로 이미지 태그와 Replica 수만 변경한다.
+# QA 환경 overlay
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 
@@ -122,20 +166,19 @@ resources:
   - ../../base
 
 images:
-  # Jenkins 빌드 이후 GitOps Repository에서 태그가 자동 변경된다.
+  # 배포 이미지 태그 (Jenkins 빌드 시 자동 변경)
   - name: registry.example.com/im-cms
     newTag: "125"
 
 patches:
-  # QA 환경은 운영보다 적은 Replica를 사용한다.
+  # QA 환경 Replica 설정
   - path: deployment-patch.yaml
 ```
 
 ### ArgoCD
 
 ```yaml
-# QA 환경 im-cms 애플리케이션 배포 관리
-# GitOps Repository의 qa overlay 변경사항을 Kubernetes에 반영한다.
+# QA 환경 im-cms 배포 Application
 apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata:
@@ -154,34 +197,34 @@ spec:
 
   syncPolicy:
     automated:
-      # Git에서 제거된 리소스를 Kubernetes에서도 자동 삭제한다.
+      # Git에서 제거된 리소스 자동 삭제
       prune: true
 
-      # 클러스터에서 수동 변경된 설정을 Git 상태로 복구한다.
+      # 클러스터 수동 변경 자동 복구
       selfHeal: true
 ```
 
 ### Helm
 
 ```yaml
-# QA 환경 ArgoCD 설정
+# QA 환경 ArgoCD values
 server:
   replicas: 1
 
   service:
-    # 외부에 직접 노출하지 않고 내부 Ingress를 통해 접근한다.
+    # 내부 Ingress 전용 노출
     type: ClusterIP
 
 configs:
   params:
-    # 사내 환경의 TLS 종료 구조 때문에
-    # ArgoCD 내부 서버는 HTTP로 동작한다.
+    # 사내 TLS 종료 구조로 HTTP 사용
     server.insecure: true
 ```
 
 ### GitHub Actions
 
 ```yaml
+# im-cms 빌드 및 GitOps 배포
 name: Build and Deploy
 
 on:
@@ -194,24 +237,20 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      # 애플리케이션 소스코드를 Checkout한다.
       - name: Checkout
         uses: actions/checkout@v4
 
-      # Container Image를 빌드한다.
       - name: Build Image
         run: |
           docker build \
             -t registry.example.com/im-cms:${{ github.run_number }} .
 
-      # Container Registry에 빌드된 이미지를 Push한다.
       - name: Push Image
         run: |
           docker push \
             registry.example.com/im-cms:${{ github.run_number }}
 
-      # GitOps Repository의 이미지 태그를 변경한다.
-      # ArgoCD가 변경사항을 감지하여 Kubernetes에 자동 반영한다.
+      # GitOps 이미지 태그 변경 (ArgoCD 자동 반영)
       - name: Update GitOps
         run: |
           ./scripts/update-image-tag.sh \
@@ -227,7 +266,7 @@ pipeline {
 
     stages {
 
-        // 애플리케이션 이미지를 생성한다.
+        // 이미지 빌드
         stage('Build') {
             steps {
                 sh '''
@@ -237,7 +276,7 @@ pipeline {
             }
         }
 
-        // 생성된 이미지를 Container Registry에 업로드한다.
+        // 이미지 Registry 업로드
         stage('Push') {
             steps {
                 sh '''
@@ -247,8 +286,7 @@ pipeline {
             }
         }
 
-        // GitOps Repository의 이미지 태그를 변경한다.
-        // 이후 ArgoCD가 변경사항을 감지하여 Kubernetes에 반영한다.
+        // GitOps 이미지 태그 변경 (ArgoCD 자동 반영)
         stage('Update GitOps') {
             steps {
                 sh '''
@@ -270,52 +308,28 @@ pipeline {
 ### Dockerfile
 
 ```dockerfile
-# 애플리케이션 빌드를 위한 Stage
+# 빌드 Stage
 FROM gradle:8-jdk21 AS builder
 
 WORKDIR /app
 
-# 의존성 캐시를 최대한 활용하기 위해
-# 빌드 설정 파일을 먼저 복사한다.
+# 의존성 다운로드 (레이어 캐시)
 COPY build.gradle settings.gradle ./
+RUN gradle dependencies --no-daemon
+
+# 애플리케이션 빌드
 COPY src ./src
+RUN gradle clean build -x test --no-daemon
 
-RUN gradle clean build -x test
 
-
-# 실제 애플리케이션 실행을 위한 Runtime Stage
+# 실행 Stage
 FROM eclipse-temurin:21-jre
 
 WORKDIR /app
 
 COPY --from=builder /app/build/libs/app.jar app.jar
 
-# 애플리케이션 HTTP 포트
 EXPOSE 8080
 
 ENTRYPOINT ["java", "-jar", "app.jar"]
-```
-
-### Shell Script
-
-```bash
-#!/bin/bash
-
-# 명령 실행 실패 시 즉시 스크립트를 종료한다.
-set -e
-
-SERVICE_NAME="$1"
-IMAGE_TAG="$2"
-
-# GitOps Repository에서 대상 서비스 디렉터리로 이동한다.
-cd "/home/jenkins/gitops/${SERVICE_NAME}"
-
-# 배포할 Container Image Tag를 변경한다.
-kustomize edit set image \
-  "registry.example.com/${SERVICE_NAME}:${IMAGE_TAG}"
-
-# 변경된 GitOps 설정을 Repository에 반영한다.
-git add .
-git commit -m "deploy: ${SERVICE_NAME} ${IMAGE_TAG}"
-git push
 ```
