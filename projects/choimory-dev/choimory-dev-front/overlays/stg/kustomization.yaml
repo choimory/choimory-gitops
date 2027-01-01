@@ -5,35 +5,37 @@ kind: Kustomization
 namespace: choimory-dev-stg
 
 resources:
-  - ../../base
+- ../../base
 
 images:
-  - name: ghcr.io/choimory/choimory-dev-front
-    newTag: stg-bootstrap
+- name: ghcr.io/choimory/choimory-dev-front
+  newTag: stg-918373f00638f9e48e6b0c48d9ac4b7dc2d0fe12
 
-patches:
-  - patch: |-
-      apiVersion: apps/v1
-      kind: Deployment
-      metadata:
-        name: choimory-dev-front
-      spec:
-        template:
-          spec:
-            containers:
-              - name: choimory-dev-front
-                resources:
-                  requests:
-                    cpu: 100m
-                    memory: 96Mi
-                  limits:
-                    memory: 192Mi
-  - patch: |-
-      apiVersion: gateway.networking.k8s.io/v1
-      kind: HTTPRoute
-      metadata:
-        name: choimory-dev-front
-      spec:
         # stg 페이지 도메인. 내부 이름은 stg, 도메인만 staging을 쓴다.
-        hostnames:
-          - staging.choimory.dev
+      # stg 페이지 도메인. 내부 이름은 stg, 도메인만 staging을 쓴다.
+patches:
+- patch: |-
+    apiVersion: apps/v1
+    kind: Deployment
+    metadata:
+      name: choimory-dev-front
+    spec:
+      template:
+        spec:
+          containers:
+            - name: choimory-dev-front
+              resources:
+                requests:
+                  cpu: 100m
+                  memory: 96Mi
+                limits:
+                  memory: 192Mi
+- patch: |-
+    apiVersion: gateway.networking.k8s.io/v1
+    kind: HTTPRoute
+    metadata:
+      name: choimory-dev-front
+    spec:
+      # stg 페이지 도메인. 내부 이름은 stg, 도메인만 staging을 쓴다.
+      hostnames:
+        - staging.choimory.dev
