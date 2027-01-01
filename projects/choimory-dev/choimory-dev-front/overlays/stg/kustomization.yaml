@@ -9,9 +9,10 @@ resources:
 
 images:
 - name: ghcr.io/choimory/choimory-dev-front
-  newTag: stg-99f66e756d71240c29c04a7c9b0a5b4bd557d753
+  newTag: stg-918373f00638f9e48e6b0c48d9ac4b7dc2d0fe12
 
         # stg 페이지 도메인. 내부 이름은 stg, 도메인만 staging을 쓴다.
+      # stg 페이지 도메인. 내부 이름은 stg, 도메인만 staging을 쓴다.
 patches:
 - patch: |-
     apiVersion: apps/v1
