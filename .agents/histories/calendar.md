@@ -5,4 +5,4 @@
 
 # 2027
 
-- 2027-01-01: TASK:kafka, mongodb 추가 작업(kafka-mongodb-add)
+- 2027-01-01: DONE:kafka, mongodb 추가 작업(kafka-mongodb-add)
