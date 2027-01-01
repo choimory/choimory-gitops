@@ -1,0 +1,31 @@
+# Kafka를 관리하는 Strimzi 오퍼레이터
+# 오퍼레이터만 공용으로 두고, Kafka 인스턴스는 각 프로젝트의 kafka 디렉토리에서 생성
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: strimzi
+  namespace: choimory-infra
+  annotations:
+    argocd.argoproj.io/sync-wave: "4"
+spec:
+  project: default
+  sources:
+    - repoURL: https://strimzi.io/charts/
+      chart: strimzi-kafka-operator
+      targetRevision: 1.4.0
+      helm:
+        valueFiles:
+          - $values/infrastructure/strimzi/values.yaml
+    - repoURL: https://github.com/choimory/choimory-gitops.git
+      targetRevision: main
+      ref: values
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: choimory-infra
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      # CRD 크기로 인한 annotation 제한 회피
+      - ServerSideApply=true

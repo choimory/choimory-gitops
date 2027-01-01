@@ -1,0 +1,12 @@
+# 클러스터 내부 MongoDB 접속 주소
+apiVersion: v1
+kind: Service
+metadata:
+  name: choimory-dev-mongodb
+spec:
+  selector:
+    app: choimory-dev-mongodb
+  ports:
+    - name: mongodb
+      port: 27017
+      targetPort: mongodb

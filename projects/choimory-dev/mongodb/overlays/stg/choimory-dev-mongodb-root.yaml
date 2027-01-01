@@ -1,0 +1,16 @@
+# MongoDB root 계정 (stg)
+# 생성: histories의 kafka-mongodb-add/task1.md "SealedSecret 생성" 참고
+apiVersion: bitnami.com/v1alpha1
+kind: SealedSecret
+metadata:
+  name: choimory-dev-mongodb-root
+  namespace: choimory-dev-stg
+spec:
+  encryptedData:
+    password: AgB8pc7OMOM2GaC9I4z/6PJgBL4cEwrCAQIdVC2NJJnpKZUS/gk4FmTLeZbhGaI+RQr6bSPQsS+qUPz2lGdx3egeyR3/rxLcImni5+syHPUkI9dbqkFyYa/Gc7xp8Bre9HMDUN0jhy/IWqTQVl+jdtUsIO+f9i/jshHZXFnA0+of++aAR9DPnQel4Bc3dpdQG0ynACfIXRKkDxpaJqq40YWE/R6dqagDEL9W2LsLMB2sqLzrrX6pYPaNTbkBWuPCodlspj07F6P8tQkYczRY1q8cWnIHlHd1JqdEadI64Z9s7G6ceucWvrDK8HRAadtQ7wlo3L1LHzvoMCwlHnkd1QNA3hx0Ls6hCGyiCQ9ovrp3zqGpXX8JE0//oPwXhkvAl6r4l9Wr79bz+AhosiZevp3+topasDRi+OPQXE4PBWsia7VoTPzhJm1sJ56W4xzZ6wCNHFOJJyKbFvFv7Q/052nQzM1H5NO4Rdywi/dCJbQU1xkwMSgKx5CxSTqg+GUXREpzJuZ/7zaDfYKE19WZAnevN848t/Cij/iKIQ9KwTjWrNgoOlQN5eYewCslSIj43ZedYsl25VrGE8fex2kGSpX6fA2xfWqk2wVuR5QZzNy/VoCV5nI7DA5aJ1KNECVW+i6AYdpoJF/rEZMxYNbm/B8Z+PQ78vHoFDi0hI39N+DcQ4xiVP5JMavSd2VCHv//lESvlgurrf4=
+    username: AgDQOb4oxP1Lv4gRxfFLOi9aTYngt5cWtbfOxNdVnfTLOD/yykXleuqe6xyP26MDfH54tT0MtmttUqVziPPPT6II2wiCdW16uaXN8zdd/35flqHmBUkMq3+LdV302Vq8BjrnKr7ULokxZj+wz6w19U1EkGgxvFF9mSwMlzAE7S8V6ZaklgvH//t2BaCSUMg15Cryq/D111K56ht4DAPrT74VUJP+UHsDxD3eXUHKZil4SVJA53+FkuY9XPw20lt1jjHUATbm85kRfJi2iSQnxtZlDWvkrKIDdYLAqoXC7f+ahdu0xg+SSuXHQamTfm5afBAiCh9kK0cqA1hEOszm5juJbFNpS6XD5BTCTlKV66f5AvlAGyS2TeZ2q6p/iKgPbLB/LsDZaleGQXJJi+AjjICECUdByojY1+Is3HKcmi1CvxhLD5+GNPT6pIeDzsZ+BON6f9JWgdrqyuJ+2z2UKlgKC6RQDFwU1XvUMQT+s/huslY0wBkB+tWozxGvzrlX+ifx21uVuhuj3xLACJcliSXVwr9LxG0Y7is5UE3Ep7dYi33ixtJ7WMfNppqQosPa6FdYrIEZ/Z5V9irzxLHgxe0MrFXsjQVHjEaysZFOjd+2NJu9Qb7j6OOANezbZVJelfhNB9ttb8QqqfD7e6QEZKfJIoxSY0GkX9eWghw2Mrxijgblsyso0Cc0WBHWRQt/HvVJ8AKLIaKDKA==
+  template:
+    metadata:
+      name: choimory-dev-mongodb-root
+      namespace: choimory-dev-stg
+    type: kubernetes.io/basic-auth

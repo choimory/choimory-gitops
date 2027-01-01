@@ -1,0 +1,65 @@
+# prod 환경 Kafka
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+namespace: choimory-dev-prod
+
+resources:
+  - ../../base
+  - choimory-dev-kafka-kafbat-password.yaml
+
+patches:
+  # prod 환경 노드 풀 리소스, JVM 설정
+  - patch: |-
+      apiVersion: kafka.strimzi.io/v1
+      kind: KafkaNodePool
+      metadata:
+        name: dual-role
+      spec:
+        resources:
+          requests:
+            cpu: 100m
+            memory: 768Mi
+          limits:
+            memory: 1Gi
+        jvmOptions:
+          -Xms: 512m
+          -Xmx: 512m
+  # prod 환경 저장 크기
+  # 주의: local-path는 크기를 실제로 제한하지 않는 표시용 값이라 보존 기간으로 용량 관리
+  - target:
+      group: kafka.strimzi.io
+      kind: KafkaNodePool
+      name: dual-role
+    patch: |-
+      - op: replace
+        path: /spec/storage/volumes/0/size
+        value: 10Gi
+  # prod 환경 메시지 보존 기간
+  - patch: |-
+      apiVersion: kafka.strimzi.io/v1
+      kind: Kafka
+      metadata:
+        name: choimory-dev-kafka
+      spec:
+        kafka:
+          config:
+            log.retention.hours: 168
+  # tailnet 기기 이름과 클라이언트에 알려줄 broker 주소
+  - target:
+      group: kafka.strimzi.io
+      kind: Kafka
+      name: choimory-dev-kafka
+    patch: |-
+      - op: add
+        path: /spec/kafka/listeners/1/configuration/bootstrap
+        value:
+          annotations:
+            tailscale.com/hostname: choimory-dev-kafka-prod
+      - op: add
+        path: /spec/kafka/listeners/1/configuration/brokers
+        value:
+          - broker: 0
+            advertisedHost: choimory-dev-kafka-prod-0
+            annotations:
+              tailscale.com/hostname: choimory-dev-kafka-prod-0

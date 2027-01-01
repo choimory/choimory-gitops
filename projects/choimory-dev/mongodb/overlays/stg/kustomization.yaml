@@ -1,0 +1,51 @@
+# stg 환경 MongoDB. 운영보다 적은 자원 사용
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+namespace: choimory-dev-stg
+
+resources:
+  - ../../base
+  - choimory-dev-mongodb-root.yaml
+  - choimory-dev-mongodb-member.yaml
+
+patches:
+  # stg 환경 WiredTiger 캐시, 리소스 설정
+  # 캐시 미지정 시 메모리 절반 가까이를 잡아 limit 초과(OOM) 가능
+  - patch: |-
+      apiVersion: apps/v1
+      kind: StatefulSet
+      metadata:
+        name: choimory-dev-mongodb
+      spec:
+        template:
+          spec:
+            containers:
+              - name: choimory-dev-mongodb
+                args:
+                  - --wiredTigerCacheSizeGB
+                  - "0.25"
+                resources:
+                  requests:
+                    cpu: 50m
+                    memory: 256Mi
+                  limits:
+                    memory: 512Mi
+  # stg 환경 저장 크기
+  # 주의: local-path는 크기를 실제로 제한하지 않는 표시용 값
+  - target:
+      group: apps
+      kind: StatefulSet
+      name: choimory-dev-mongodb
+    patch: |-
+      - op: replace
+        path: /spec/volumeClaimTemplates/0/spec/resources/requests/storage
+        value: 5Gi
+  # tailnet 기기 이름
+  - patch: |-
+      apiVersion: v1
+      kind: Service
+      metadata:
+        name: choimory-dev-mongodb-tailnet
+        annotations:
+          tailscale.com/hostname: choimory-dev-mongodb-stg

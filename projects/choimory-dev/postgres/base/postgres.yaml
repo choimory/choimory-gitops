@@ -24,6 +24,15 @@ spec:
     storageClass: local-path-choimory-dev
     size: 5Gi
   managed:
+    # 도메인별 계정 (선언적 관리). database는 database-<도메인>.yaml로 선언
+    # 도메인 추가 시 계정과 overlay의 SealedSecret(basic-auth, username은 name과 동일) 함께 추가
+    # 주의: 목록에서 지워도 계정은 삭제되지 않음. 삭제는 ensure: absent로 지정
+    roles:
+      - name: choimory_dev_member
+        ensure: present
+        login: true
+        passwordSecret:
+          name: choimory-dev-postgres-member
     services:
       # tailnet에서 primary(쓰기)에 접속하기 위한 Service. CNPG가 만들고 primary를 따라가도록 selector를 관리한다.
       # Tailscale Operator가 이 Service를 tailnet 기기로 노출한다. 기기 이름은 환경별 overlay에서 지정한다.

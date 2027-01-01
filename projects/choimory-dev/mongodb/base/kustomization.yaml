@@ -1,0 +1,10 @@
+# 프로젝트 환경별 MongoDB
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+resources:
+  - service.yaml
+  - statefulset.yaml
+  - service-tailnet.yaml
+  - users-configmap.yaml
+  - users-job.yaml

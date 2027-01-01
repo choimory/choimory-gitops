@@ -1,0 +1,12 @@
+# member 도메인 database (CNPG 선언적 관리)
+# 기존 member database를 그대로 인계받으며, 리소스를 지워도 database는 유지
+apiVersion: postgresql.cnpg.io/v1
+kind: Database
+metadata:
+  name: choimory-dev-postgres-member
+spec:
+  name: member
+  owner: choimory_dev_member
+  cluster:
+    name: choimory-dev-postgres
+  databaseReclaimPolicy: retain

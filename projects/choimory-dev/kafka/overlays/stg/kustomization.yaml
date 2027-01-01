@@ -1,0 +1,93 @@
+# stg 환경 Kafka. 운영보다 적은 자원 사용
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+namespace: choimory-dev-stg
+
+resources:
+  - ../../base
+  - choimory-dev-kafka-kafbat-password.yaml
+
+patches:
+  # stg 환경 노드 풀 리소스, JVM 설정
+  - patch: |-
+      apiVersion: kafka.strimzi.io/v1
+      kind: KafkaNodePool
+      metadata:
+        name: dual-role
+      spec:
+        resources:
+          requests:
+            cpu: 100m
+            memory: 512Mi
+          limits:
+            memory: 768Mi
+        jvmOptions:
+          -Xms: 384m
+          -Xmx: 384m
+  # stg 환경 저장 크기
+  # 주의: local-path는 크기를 실제로 제한하지 않는 표시용 값이라 보존 기간으로 용량 관리
+  - target:
+      group: kafka.strimzi.io
+      kind: KafkaNodePool
+      name: dual-role
+    patch: |-
+      - op: replace
+        path: /spec/storage/volumes/0/size
+        value: 5Gi
+  # stg 환경 메시지 보존 기간
+  - patch: |-
+      apiVersion: kafka.strimzi.io/v1
+      kind: Kafka
+      metadata:
+        name: choimory-dev-kafka
+      spec:
+        kafka:
+          config:
+            log.retention.hours: 72
+  # tailnet 기기 이름과 클라이언트에 알려줄 broker 주소
+  - target:
+      group: kafka.strimzi.io
+      kind: Kafka
+      name: choimory-dev-kafka
+    patch: |-
+      - op: add
+        path: /spec/kafka/listeners/1/configuration/bootstrap
+        value:
+          annotations:
+            tailscale.com/hostname: choimory-dev-kafka-stg
+      - op: add
+        path: /spec/kafka/listeners/1/configuration/brokers
+        value:
+          - broker: 0
+            advertisedHost: choimory-dev-kafka-stg-0
+            annotations:
+              tailscale.com/hostname: choimory-dev-kafka-stg-0
+  # stg 환경 Kafbat UI 쓰기 권한 (토픽 생성·삭제, 메시지 발행, 컨슈머 그룹 관리)
+  - target:
+      group: kafka.strimzi.io
+      kind: KafkaUser
+      name: choimory-dev-kafka-kafbat
+    patch: |-
+      - op: add
+        path: /spec/authorization/acls/-
+        value:
+          resource:
+            type: topic
+            name: "*"
+            patternType: literal
+          operations:
+            - Create
+            - Delete
+            - Write
+            - Alter
+            - AlterConfigs
+      - op: add
+        path: /spec/authorization/acls/-
+        value:
+          resource:
+            type: group
+            name: "*"
+            patternType: literal
+          operations:
+            - Delete

@@ -1,0 +1,31 @@
+# member 도메인 Kafka 계정 (SCRAM-SHA-512)
+# 비밀번호는 Strimzi가 같은 이름의 Secret(password, sasl.jaas.config)으로 자동 생성
+apiVersion: kafka.strimzi.io/v1
+kind: KafkaUser
+metadata:
+  name: choimory-dev-kafka-member
+  labels:
+    strimzi.io/cluster: choimory-dev-kafka
+spec:
+  authentication:
+    type: scram-sha-512
+  authorization:
+    type: simple
+    acls:
+      # member. 으로 시작하는 토픽 발행, 구독
+      - resource:
+          type: topic
+          name: member.
+          patternType: prefix
+        operations:
+          - Describe
+          - Read
+          - Write
+      # member. 으로 시작하는 컨슈머 그룹
+      - resource:
+          type: group
+          name: member.
+          patternType: prefix
+        operations:
+          - Describe
+          - Read

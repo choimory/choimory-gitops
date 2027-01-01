@@ -1,0 +1,57 @@
+# Kafbat UI values
+# HTTPRoute의 backendRefs가 참조하는 고정 이름
+fullnameOverride: kafbat-ui
+
+yamlApplicationConfig:
+  # 로그인 폼 인증 (계정은 envs.secretMappings로 주입)
+  auth:
+    type: LOGIN_FORM
+  management:
+    health:
+      ldap:
+        enabled: false
+  kafka:
+    clusters:
+      # stg Kafka (쓰기 허용)
+      - name: stg
+        bootstrapServers: choimory-dev-kafka-kafka-bootstrap.choimory-dev-stg.svc:9092
+        properties:
+          security.protocol: SASL_PLAINTEXT
+          sasl.mechanism: SCRAM-SHA-512
+          sasl.jaas.config: org.apache.kafka.common.security.scram.ScramLoginModule required username="choimory-dev-kafka-kafbat" password="${KAFBAT_KAFKA_STG_PASSWORD}";
+      # prod Kafka (UI에서 변경 방지를 위한 읽기 전용)
+      - name: prod
+        bootstrapServers: choimory-dev-kafka-kafka-bootstrap.choimory-dev-prod.svc:9092
+        readOnly: true
+        properties:
+          security.protocol: SASL_PLAINTEXT
+          sasl.mechanism: SCRAM-SHA-512
+          sasl.jaas.config: org.apache.kafka.common.security.scram.ScramLoginModule required username="choimory-dev-kafka-kafbat" password="${KAFBAT_KAFKA_PROD_PASSWORD}";
+
+# 로그인 계정과 Kafka 계정 비밀번호 (manifests/kafbat-ui-secret.yaml)
+envs:
+  secretMappings:
+    SPRING_SECURITY_USER_NAME:
+      name: kafbat-ui-secret
+      keyName: login-username
+    SPRING_SECURITY_USER_PASSWORD:
+      name: kafbat-ui-secret
+      keyName: login-password
+    KAFBAT_KAFKA_STG_PASSWORD:
+      name: kafbat-ui-secret
+      keyName: kafka-stg-password
+    KAFBAT_KAFKA_PROD_PASSWORD:
+      name: kafbat-ui-secret
+      keyName: kafka-prod-password
+
+env:
+  # 기본값(메모리 25%)으로는 heap이 작아 limit 기준 비율 상향
+  - name: JAVA_OPTS
+    value: -XX:MaxRAMPercentage=60
+
+resources:
+  requests:
+    cpu: 50m
+    memory: 256Mi
+  limits:
+    memory: 512Mi
