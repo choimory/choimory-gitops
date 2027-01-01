@@ -1,0 +1,66 @@
+# 도메인 계정 생성·갱신 Job (ArgoCD 동기화 후 매번 실행)
+# 도메인 추가 시 MONGO_DOMAINS와 <DOMAIN>_USERNAME, <DOMAIN>_PASSWORD env, overlay의 SealedSecret 함께 추가
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: choimory-dev-mongodb-users
+  annotations:
+    argocd.argoproj.io/hook: PostSync
+    # 다음 동기화 시 이전 Job 삭제 후 재생성
+    argocd.argoproj.io/hook-delete-policy: BeforeHookCreation
+spec:
+  backoffLimit: 6
+  template:
+    spec:
+      restartPolicy: OnFailure
+      containers:
+        - name: ensure-users
+          image: mongo:8.0.40-noble
+          command:
+            - sh
+            - -c
+            - >-
+              mongosh --quiet
+              --host choimory-dev-mongodb
+              --username "$MONGO_ROOT_USERNAME"
+              --password "$MONGO_ROOT_PASSWORD"
+              --authenticationDatabase admin
+              --file /scripts/ensure-users.js
+          env:
+            - name: MONGO_ROOT_USERNAME
+              valueFrom:
+                secretKeyRef:
+                  name: choimory-dev-mongodb-root
+                  key: username
+            - name: MONGO_ROOT_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: choimory-dev-mongodb-root
+                  key: password
+            # 계정을 보장할 도메인 목록 (쉼표 구분)
+            - name: MONGO_DOMAINS
+              value: member
+            # member 도메인 계정
+            - name: MEMBER_USERNAME
+              valueFrom:
+                secretKeyRef:
+                  name: choimory-dev-mongodb-member
+                  key: username
+            - name: MEMBER_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: choimory-dev-mongodb-member
+                  key: password
+          volumeMounts:
+            - name: scripts
+              mountPath: /scripts
+          resources:
+            requests:
+              cpu: 20m
+              memory: 64Mi
+            limits:
+              memory: 256Mi
+      volumes:
+        - name: scripts
+          configMap:
+            name: choimory-dev-mongodb-users

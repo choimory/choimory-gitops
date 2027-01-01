@@ -1,0 +1,81 @@
+# Kafka 노드 풀 (KRaft controller, broker 겸용 단일 노드)
+# 리소스, JVM, 저장 크기는 환경별 overlay에서 지정
+apiVersion: kafka.strimzi.io/v1
+kind: KafkaNodePool
+metadata:
+  name: dual-role
+  labels:
+    strimzi.io/cluster: choimory-dev-kafka
+spec:
+  replicas: 1
+  roles:
+    - controller
+    - broker
+  storage:
+    type: jbod
+    volumes:
+      # 데이터 경로: /data/dev/choimory-dev/k8s/<네임스페이스>/<PVC 이름>/
+      # 주의: overlay가 JSON 패치로 volumes/0을 수정하므로 순서 변경 시 overlay도 함께 수정
+      - id: 0
+        type: persistent-claim
+        class: local-path-choimory-dev
+        size: 5Gi
+        # 노드 풀이나 Kafka를 지워도 PVC 유지
+        deleteClaim: false
+        kraftMetadata: shared
+---
+# Kafka 클러스터
+# 주의: 삭제 시 브로커 Pod가 삭제되며, 데이터는 PVC(deleteClaim: false)에만 남음
+apiVersion: kafka.strimzi.io/v1
+kind: Kafka
+metadata:
+  name: choimory-dev-kafka
+spec:
+  kafka:
+    version: 4.4.0
+    listeners:
+      # 클러스터 내부 접속 (choimory-dev-kafka-kafka-bootstrap:9092)
+      - name: plain
+        port: 9092
+        type: internal
+        tls: false
+        authentication:
+          type: scram-sha-512
+      # tailnet 접속. bootstrap과 broker Service를 Tailscale Operator가 tailnet 기기로 노출
+      # 주의: overlay가 JSON 패치로 listeners/1에 기기 이름을 넣으므로 순서 변경 시 overlay도 함께 수정
+      - name: tailnet
+        port: 9094
+        type: loadbalancer
+        tls: false
+        authentication:
+          type: scram-sha-512
+        configuration:
+          class: tailscale
+    # KafkaUser의 ACL 적용
+    authorization:
+      type: simple
+    config:
+      # 브로커 1대라 복제본 1개
+      offsets.topic.replication.factor: 1
+      transaction.state.log.replication.factor: 1
+      transaction.state.log.min.isr: 1
+      default.replication.factor: 1
+      min.insync.replicas: 1
+      # 토픽은 KafkaTopic으로만 생성
+      auto.create.topics.enable: false
+  # KafkaTopic, KafkaUser 처리용 Entity Operator
+  entityOperator:
+    topicOperator:
+      resources:
+        requests:
+          cpu: 20m
+          memory: 128Mi
+        limits:
+          memory: 256Mi
+    userOperator:
+      resources:
+        requests:
+          cpu: 20m
+          memory: 128Mi
+        limits:
+          memory: 256Mi

@@ -1,0 +1,10 @@
+# Strimzi 오퍼레이터 values
+# 프로젝트 네임스페이스(choimory-dev-*)의 Kafka 리소스 감시
+watchAnyNamespace: true
+
+resources:
+  requests:
+    cpu: 50m
+    memory: 256Mi
+  limits:
+    memory: 384Mi

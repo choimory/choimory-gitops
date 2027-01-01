@@ -1,0 +1,16 @@
+# MongoDB member 도메인 계정 (stg). users-job과 member-api가 같은 Secret 사용
+# 생성: histories의 kafka-mongodb-add/task1.md "SealedSecret 생성" 참고
+apiVersion: bitnami.com/v1alpha1
+kind: SealedSecret
+metadata:
+  name: choimory-dev-mongodb-member
+  namespace: choimory-dev-stg
+spec:
+  encryptedData:
+    password: AgC+hEUfQxqbpAxgY7sR1Amj8QrZmuP6gXn+o4ni8IlFBSxspkUQDaNk8DCBmyeUKXgrstvN4E3fn8eXClXIM0RfKoMvA9vMIxXN5N3kRTQpoV+GFi22ss0Yo5LbEtWx6hscw456vlpFoJesPp+mxGlnxXj7Kh+u9KPVY7Zv5Hc+FiI14/neSxbRaBFzZFQXbKPz3XlhGexlyLYtgq4Q8pJHkYkNaN4eNSY73ZFNdgF0cXF04KvjQ0SI7NgwZl4lIW9E30nZz+pJ5+0Zve+qABGgyjZCZZqfgQls6er5HScWhRacWbW/g0XQ0cDpEqNK7vzvAjStaOooQmzpRjmrhKvSIvkx1ve4plxhXcxMtDoed6hh4gZBg3s0EGZEz8oLrCuTeUd/XJTWFqdRZkFv6BB6abSE6DCcqwLdVMTnCMe3Mdo0cErfuUCrqjmmr2wiT7+R0xIDmb1FnYLxXb+OjPd0dGnhdLB4jke4D3uQEMQpHjodahnY42TTwndVCtVSDllTANJ451kIKUQk61uYHbx7POsegAUBmjs0O9bS4X73oEXV9++7oijaMNNKqV4O/qDlHZRZ+KqZvjmtV8iTn7fxfwVn7jpI9jWP2W7xrATkCrH4o/Fr0B36Wt4sbq+kq6LlOh0ltoWCFzz5iDmr9lmN+C0tFTG1VE9Y7aAR85qskiHBO+sVdU26BNLx/g2JpzOJ6asFRiI=
+    username: AgCwObqz/I3dCeC3N2EWTO/4QifKWaSBVxNAtc/9cu2codgDls/VajtVo9Yo9VahPX/lPvhVybpi3cjL087osDxMGERhsgy80ERA234DbwsmfO19Rvc7QNRF0jl9YI72foWumYLVyVniyZaY5e49u8yotAZeM8XjtgMdnhO91tsHGp+DFK090bb/J6d3DMb86mZRaTA8yupalh+2SKZ9zsLjMRlWuC0DxqX3nVaqTFlF6sKpg4e6/2heYLeqRQcE6nR+CCvEeakGyMh2qjPbOJmv5H9RVbzblcmEQT0nrq0bMbT7L0THW9AJaSw71r/VkFx6S6n/h/2jMQJ6ydfZiPNH1EKcULsC1e6BZrjgRzTtsV4uHtjegNt9DqK6ZKhiT0eUKIDChHLRiH2ryGb0W0ulG6JY7ByEaNjIUC/gSOxPYZIPsj12ZYiIgk+MAc340KiaiKnaaF/FjvpLZ1BqbH+eTnBY6xWBknk/hjUQwH8kALgE12mYwGNnmZPeb/Q3+5bCGZc9fHtw8OW5e6UBI72z90Q9YCm8usHT5yhLvB8SGXyQBZggf3ll8luNUjGK5/cUfAPor2p2EkVEJJkhUtjzLD+sJW2HKl96cYBeggeWznsU5yODDVyWdlG2dM2mltA8FRPSnTgh3Yf7o8cEs7PmXvvz4SOS13RDunXqxJAnRAkOtW6PoW+L5a/zL+joVsGx67Chnzy4AP7L8a4yaq0=
+  template:
+    metadata:
+      name: choimory-dev-mongodb-member
+      namespace: choimory-dev-stg
+    type: kubernetes.io/basic-auth

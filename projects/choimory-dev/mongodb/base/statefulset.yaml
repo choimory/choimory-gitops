@@ -1,0 +1,62 @@
+# 도메인별 database와 계정을 두는 MongoDB (단일 노드)
+# 실행 옵션(WiredTiger 캐시)과 리소스는 환경별 overlay에서 지정
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: choimory-dev-mongodb
+spec:
+  serviceName: choimory-dev-mongodb
+  replicas: 1
+  selector:
+    matchLabels:
+      app: choimory-dev-mongodb
+  template:
+    metadata:
+      labels:
+        app: choimory-dev-mongodb
+    spec:
+      containers:
+        - name: choimory-dev-mongodb
+          image: mongo:8.0.40-noble
+          ports:
+            - name: mongodb
+              containerPort: 27017
+          env:
+            # root 계정 (overlay의 SealedSecret 주입). 설정 시 인증 활성화
+            # 주의: 데이터 디렉토리가 비어 있는 최초 실행 때만 생성되므로 비밀번호 변경은 DB에서 직접 수행
+            - name: MONGO_INITDB_ROOT_USERNAME
+              valueFrom:
+                secretKeyRef:
+                  name: choimory-dev-mongodb-root
+                  key: username
+            - name: MONGO_INITDB_ROOT_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: choimory-dev-mongodb-root
+                  key: password
+          volumeMounts:
+            - name: data
+              mountPath: /data/db
+          startupProbe:
+            tcpSocket:
+              port: mongodb
+            periodSeconds: 5
+            failureThreshold: 24
+          livenessProbe:
+            tcpSocket:
+              port: mongodb
+          readinessProbe:
+            tcpSocket:
+              port: mongodb
+  volumeClaimTemplates:
+    # 데이터 경로: /data/dev/choimory-dev/k8s/<네임스페이스>/data-choimory-dev-mongodb-0/
+    # 주의: overlay가 JSON 패치로 volumeClaimTemplates/0 크기를 지정하므로 순서 변경 시 overlay도 함께 수정
+    - metadata:
+        name: data
+      spec:
+        accessModes:
+          - ReadWriteOnce
+        storageClassName: local-path-choimory-dev
+        resources:
+          requests:
+            storage: 5Gi

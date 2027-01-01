@@ -1,0 +1,30 @@
+# 도메인 계정 생성·갱신 스크립트 (users-job.yaml에서 실행)
+# MONGO_DOMAINS의 도메인마다 <DOMAIN>_USERNAME, <DOMAIN>_PASSWORD로 해당 database의 readWrite 계정 보장
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: choimory-dev-mongodb-users
+data:
+  ensure-users.js: |
+    const domains = (process.env.MONGO_DOMAINS || "").split(",").map((d) => d.trim()).filter(Boolean);
+
+    for (const domain of domains) {
+      const key = domain.toUpperCase();
+      const user = process.env[`${key}_USERNAME`];
+      const pwd = process.env[`${key}_PASSWORD`];
+      if (!user || !pwd) {
+        throw new Error(`${key}_USERNAME or ${key}_PASSWORD is missing`);
+      }
+
+      const target = db.getSiblingDB(domain);
+      const roles = [{ role: "readWrite", db: domain }];
+
+      // 계정이 있으면 비밀번호, 권한을 Secret 값으로 갱신
+      if (target.getUser(user)) {
+        target.updateUser(user, { pwd, roles });
+        print(`updated ${user}@${domain}`);
+      } else {
+        target.createUser({ user, pwd, roles });
+        print(`created ${user}@${domain}`);
+      }
+    }

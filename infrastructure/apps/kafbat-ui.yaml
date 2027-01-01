@@ -1,0 +1,30 @@
+# 프로젝트 Kafka(stg, prod) 관리 웹 UI
+# infra-gateway(tailnet 전용)의 kafka.infra.choimory.dev로 접속하므로 그 다음 wave에 설치
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: kafbat-ui
+  namespace: choimory-infra
+  annotations:
+    argocd.argoproj.io/sync-wave: "7"
+spec:
+  project: default
+  sources:
+    - repoURL: https://ui.charts.kafbat.io
+      chart: kafka-ui
+      targetRevision: 1.6.6
+      helm:
+        valueFiles:
+          - $values/infrastructure/kafbat-ui/values.yaml
+    # values 참조와 HTTPRoute, SealedSecret
+    - repoURL: https://github.com/choimory/choimory-gitops.git
+      targetRevision: main
+      ref: values
+      path: infrastructure/kafbat-ui/manifests
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: choimory-infra
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
